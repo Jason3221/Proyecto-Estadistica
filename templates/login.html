@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediStats AI | Iniciar sesión</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/app.css') }}"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body class="page page--auth">
+    <div class="page-bg"></div>
+    <main class="auth-shell">
+      <section class="auth-hero panel panel--glass">
+        <div class="auth-hero-icon">🩺</div>
+        <span class="eyebrow">Análisis médico</span>
+        <h1>Medi<span class="accent">Stats</span> AI</h1>
+        <p>
+          Un espacio de trabajo enfocado para registro de pacientes, estadísticas y orientación generada por IA.
+        </p>
+        <div class="hero-pills">
+          <span class="pill">Inicio seguro</span>
+          <span class="pill">Asistencia de IA</span>
+          <span class="pill">Registros médicos</span>
+        </div>
+      </section>
+
+      <section class="auth-card panel">
+        <h2>Bienvenido de vuelta</h2>
+        <p class="section-copy">
+          Usa tu usuario y contraseña para acceder a la plataforma.
+        </p>
+        <form class="stack-form" action="/ingresar" method="post">
+          <label class="field">
+            <span>Usuario</span>
+            <input
+              type="text"
+              name="username"
+              placeholder="Ingresa tu usuario"
+              required
+            />
+          </label>
+
+          <label class="field">
+            <span>Contraseña</span>
+            <input
+              type="password"
+              name="password"
+              placeholder="Ingresa tu contraseña"
+              required
+            />
+          </label>
+
+          {% if error %}
+          <div class="alert alert--error">{{ error }}</div>
+          {% endif %}
+
+          <button class="btn btn--primary" type="submit">Continuar →</button>
+        </form>
+
+        <p class="auth-secure-note">🔒 Conexión encriptada y segura</p>
+      </section>
+    </main>
+  </body>
+</html>

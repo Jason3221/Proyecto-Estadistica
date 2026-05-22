@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediStats AI | Panel de usuario</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/app.css') }}"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body class="page page--dashboard">
+    <div class="page-bg"></div>
+    <main class="dashboard-shell">
+      <header class="page-header page-header--compact panel panel--glass">
+        <div>
+          <span class="eyebrow">Registro de pacientes</span>
+          <h1>Panel médico</h1>
+          <p class="section-copy">
+            Registra datos de pacientes y usa la notificación de guardado para abrir orientación de IA cuando sea necesario.
+          </p>
+        </div>
+        <a class="btn btn--ghost" href="/">Cerrar sesión</a>
+      </header>
+
+      {% if saved_notification %}
+      <div class="toast" role="status" aria-live="polite">
+        <div>
+          <strong>Paciente guardado exitosamente.</strong>
+          <p class="toast__text">
+            ¿Deseas generar una sugerencia de IA ahora?
+          </p>
+        </div>
+
+        <div class="toast__actions">
+          <form action="/sugerencias" method="POST" class="toast-form">
+            <input
+              type="hidden"
+              name="ai_condition"
+              value="{{ suggestion_condition }}"
+            />
+            <input
+              type="hidden"
+              name="ai_symptoms"
+              value="{{ suggestion_symptoms }}"
+            />
+            <button type="submit" class="btn btn--secondary">
+              Sí, mostrar sugerencia de IA
+            </button>
+          </form>
+
+          <button type="button" class="btn btn--ghost" id="dismiss-toast">
+            No ahora
+          </button>
+        </div>
+      </div>
+      {% endif %}
+
+      <section class="dashboard-grid dashboard-grid--single">
+        <article class="panel form-panel">
+          <h2>Registro del paciente</h2>
+          {% if form_error %}
+          <div class="alert alert--error">{{ form_error }}</div>
+          {% endif %}
+
+          <form
+            id="patient-form"
+            class="stack-form"
+            action="/guardar_datos"
+            method="POST"
+          >
+            <label class="field">
+              <span>Nombre completo</span>
+              <input
+                type="text"
+                id="patient_name"
+                name="patient_name"
+                placeholder="Ingresa el nombre completo"
+                pattern="[A-Za-zÀ-ÖØ-öø-ÿ\s'-]+"
+                title="Solo letras, espacios, guiones y apóstrofos permitidos"
+                required
+              />
+            </label>
+
+            <div class="form-row">
+              <label class="field">
+                <span>Edad</span>
+                <input
+                  type="number"
+                  name="age"
+                  placeholder="Edad"
+                  min="1"
+                  required
+                />
+              </label>
+
+              <label class="field">
+                <span>Ciudad</span>
+                <input
+                  type="text"
+                  id="city"
+                  name="city"
+                  placeholder="Ciudad"
+                  pattern="[A-Za-zÀ-ÖØ-öø-ÿ\s'-]+"
+                  title="Solo letras, espacios, guiones y apóstrofos permitidos"
+                  required
+                />
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Enfermedad</span>
+              <select name="condition" id="condition" required>
+                <option value="Gripe">Gripe</option>
+                <option value="COVID-19">COVID-19</option>
+                <option value="Dengue">Dengue</option>
+                <option value="Hipertensión">Hipertensión</option>
+                <option value="Diabetes">Diabetes</option>
+                <option value="Asma">Asma</option>
+                <option value="Migraña">Migraña</option>
+                <option value="Gastritis">Gastritis</option>
+                <option value="Bronquitis">Bronquitis</option>
+                <option value="Neumonía">Neumonía</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Síntomas</span>
+              <textarea
+                id="symptoms"
+                name="symptoms"
+                placeholder="Describe los síntomas"
+                rows="4"
+                required
+              ></textarea>
+            </label>
+
+            <label class="field">
+              <span>Género</span>
+              <select name="gender" id="gender" required>
+                <option value="No especificado">Detectar automáticamente</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Femenino">Femenino</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Fecha de visita</span>
+              <input type="date" name="visit_date" required />
+            </label>
+
+            <button class="btn btn--primary" type="submit">
+              Guardar datos del paciente
+            </button>
+          </form>
+        </article>
+      </section>
+    </main>
+
+    <script>
+      const dismissToast = document.getElementById("dismiss-toast");
+
+      if (dismissToast) {
+        dismissToast.addEventListener("click", function () {
+          const toast = dismissToast.closest(".toast");
+          if (toast) {
+            toast.remove();
+          }
+        });
+      }
+
+      // Client-side validation: patient_name and city must contain only letters
+      (function () {
+        const form = document.getElementById("patient-form");
+        if (!form) return;
+
+        const nameInput = document.getElementById("patient_name");
+        const cityInput = document.getElementById("city");
+        const nameCityRegex = /^[A-Za-zÀ-ÖØ-öø-ÿ\s'-]+$/u;
+
+        form.addEventListener("submit", function (e) {
+          const nameVal = nameInput ? nameInput.value.trim() : "";
+          const cityVal = cityInput ? cityInput.value.trim() : "";
+
+          if (nameInput && !nameCityRegex.test(nameVal)) {
+            e.preventDefault();
+            alert(
+              "El nombre solo puede contener letras, espacios, guiones o apóstrofos.",
+            );
+            nameInput.focus();
+            return;
+          }
+
+          if (cityInput && !nameCityRegex.test(cityVal)) {
+            e.preventDefault();
+            alert(
+              "La ciudad solo puede contener letras, espacios, guiones o apóstrofos.",
+            );
+            cityInput.focus();
+            return;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

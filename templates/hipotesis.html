@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediStats AI | Pruebas de Hipótesis</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet" />
+    <style>
+      /* ── Hypothesis page extras ── */
+      .hyp-grid {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+
+      /* Mode selector cards */
+      .mode-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 22px;
+      }
+      .mode-card {
+        border: 1.5px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 14px 14px 12px;
+        cursor: pointer;
+        transition: border-color .18s, background .18s, box-shadow .18s;
+        background: #f8fafc;
+        position: relative;
+      }
+      .mode-card input[type="radio"] {
+        position: absolute; opacity: 0; width: 0; height: 0;
+      }
+      .mode-card:hover { background: #eff6ff; border-color: #93c5fd; }
+      .mode-card.selected {
+        border-color: #3b82f6;
+        background: #eff6ff;
+        box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+      }
+      .mode-icon { font-size: 22px; margin-bottom: 6px; }
+      .mode-title { font-size: 0.82rem; font-weight: 700; color: #0f172a; }
+      .mode-sub   { font-size: 0.73rem; color: #64748b; margin-top: 2px; line-height: 1.4; }
+
+      /* Form sections */
+      .form-section { display: none; }
+      .form-section.visible { display: grid; gap: 14px; }
+
+      .section-divider {
+        font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+        letter-spacing: .1em; color: #94a3b8;
+        border-bottom: 1px solid #f1f5f9; padding-bottom: 6px; margin-bottom: 2px;
+      }
+
+      /* Result panel */
+      .result-panel { display: grid; gap: 18px; }
+
+      .result-empty {
+        display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 12px;
+        min-height: 320px; color: #94a3b8; text-align: center;
+      }
+      .result-empty-icon { font-size: 48px; opacity: .4; }
+
+      /* Hypothesis display */
+      .hyp-box {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+        padding: 16px; border-radius: 12px;
+        background: #f8fafc; border: 1px solid #e2e8f0;
+      }
+      .hyp-item { display: grid; gap: 4px; }
+      .hyp-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #94a3b8; }
+      .hyp-value { font-size: 1.05rem; font-weight: 700; color: #0f172a; font-family: "Courier New", monospace; }
+
+      /* Stats summary cards */
+      .stats-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        gap: 10px;
+      }
+      .stat-card {
+        background: #f8fafc; border: 1px solid #e2e8f0;
+        border-radius: 10px; padding: 12px 14px;
+        display: grid; gap: 4px;
+      }
+      .stat-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #94a3b8; }
+      .stat-value { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
+      .stat-value.blue  { color: #2563eb; }
+      .stat-value.green { color: #15803d; }
+      .stat-value.red   { color: #dc2626; }
+
+      /* Formula block */
+      .formula-block {
+        background: #1e293b; color: #e2e8f0;
+        border-radius: 10px; padding: 14px 18px;
+        font-family: "Courier New", monospace; font-size: 0.92rem;
+        letter-spacing: .02em;
+      }
+
+      /* Decision banner */
+      .decision-banner {
+        border-radius: 12px; padding: 16px 20px;
+        display: flex; gap: 14px; align-items: flex-start;
+      }
+      .decision-banner.reject {
+        background: #fef2f2; border: 1.5px solid #fca5a5;
+      }
+      .decision-banner.no-reject {
+        background: #f0fdf4; border: 1.5px solid #86efac;
+      }
+      .decision-icon { font-size: 26px; flex-shrink: 0; margin-top: 2px; }
+      .decision-title { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+      .decision-banner.reject .decision-title   { color: #b91c1c; }
+      .decision-banner.no-reject .decision-title { color: #15803d; }
+      .decision-rule { font-size: 0.82rem; color: #475569; font-family: "Courier New", monospace; }
+      .decision-conclusion { font-size: 0.88rem; color: #334155; margin-top: 8px; line-height: 1.6; }
+
+      /* Sample table */
+      .sample-section details { cursor: pointer; }
+      .sample-section summary {
+        font-size: 0.82rem; font-weight: 700; color: #2563eb;
+        list-style: none; padding: 8px 0;
+        display: flex; align-items: center; gap: 6px;
+      }
+      .sample-section summary::before { content: "▶"; font-size: 0.7rem; transition: transform .2s; }
+      details[open] summary::before { transform: rotate(90deg); }
+      .mini-table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #e2e8f0; margin-top: 6px; }
+      .mini-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+      .mini-table th { background: #1e293b; color: white; padding: 8px 12px; text-align: left; font-size: 0.75rem; }
+      .mini-table td { padding: 8px 12px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+      .mini-table tr:last-child td { border-bottom: none; }
+      .mini-table tr:nth-child(even) td { background: #f8fafc; }
+
+      .error-box {
+        background: #fef2f2; border: 1px solid #fca5a5; border-radius: 10px;
+        padding: 14px 16px; color: #b91c1c; font-size: 0.9rem;
+      }
+
+      /* Two-pop comparison bar */
+      .compare-bars { display: grid; gap: 8px; }
+      .bar-row { display: grid; grid-template-columns: 110px 1fr 50px; align-items: center; gap: 10px; }
+      .bar-label { font-size: 0.78rem; font-weight: 600; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bar-track { background: #e2e8f0; border-radius: 999px; height: 10px; overflow: hidden; }
+      .bar-fill  { height: 100%; border-radius: 999px; transition: width .5s ease; }
+      .bar-fill.blue  { background: #3b82f6; }
+      .bar-fill.teal  { background: #0d9488; }
+      .bar-pct { font-size: 0.78rem; font-weight: 700; color: #0f172a; text-align: right; }
+
+      @media (max-width: 860px) {
+        .hyp-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 640px) {
+        .mode-grid { grid-template-columns: 1fr; }
+        .stats-row { grid-template-columns: repeat(2, 1fr); }
+      }
+    </style>
+  </head>
+
+  <body class="page page--dashboard">
+    <div class="page-bg"></div>
+    <main class="dashboard-shell dashboard-shell--wide">
+
+      <!-- Header -->
+      <header class="page-header page-header--compact panel panel--glass">
+        <div>
+          <span class="eyebrow">Estadística inferencial</span>
+          <h1>Pruebas de Hipótesis</h1>
+          <p class="section-copy">
+            Selecciona el tipo de prueba, configura los parámetros y obtén la decisión estadística automáticamente.
+          </p>
+        </div>
+        <a class="btn btn--ghost" href="/dashboard_admin">← Volver</a>
+      </header>
+
+      <!-- Main content -->
+      <div class="hyp-grid">
+
+        <!-- ── LEFT: Configuration form ── -->
+        <section class="panel form-panel">
+          <h2>Configuración</h2>
+          <p class="section-copy" style="margin-bottom: 20px;">Elige el tipo de prueba y completa los parámetros.</p>
+
+          <form action="/hipotesis/calcular" method="POST" id="hyp-form">
+            <input type="hidden" name="test_mode" id="test_mode_input" value="one_prop" />
+
+            <!-- Mode selector -->
+            <p class="section-divider">Tipo de prueba</p>
+            <div class="mode-grid" style="margin-top: 10px;">
+              <label class="mode-card {% if not test_mode or test_mode == 'one_prop' %}selected{% endif %}" id="card-one_prop">
+                <input type="radio" name="_mode" value="one_prop" />
+                <div class="mode-icon">📊</div>
+                <div class="mode-title">Proporción</div>
+                <div class="mode-sub">1 enfermedad vs. valor esperado</div>
+              </label>
+              <label class="mode-card {% if test_mode == 'one_mean' %}selected{% endif %}" id="card-one_mean">
+                <input type="radio" name="_mode" value="one_mean" />
+                <div class="mode-icon">📏</div>
+                <div class="mode-title">Media (edad)</div>
+                <div class="mode-sub">Edad promedio vs. valor esperado</div>
+              </label>
+              <label class="mode-card {% if test_mode == 'two_prop' %}selected{% endif %}" id="card-two_prop">
+                <input type="radio" name="_mode" value="two_prop" />
+                <div class="mode-icon">⚖️</div>
+                <div class="mode-title">2 Proporciones</div>
+                <div class="mode-sub">Comparar 2 enfermedades</div>
+              </label>
+              <label class="mode-card {% if test_mode == 'genero_global' %}selected{% endif %}" id="card-genero_global">
+                <input type="radio" name="_mode" value="genero_global" />
+                <div class="mode-icon">👥</div>
+                <div class="mode-title">Género vs Enfermedad Global</div>
+                <div class="mode-sub">Comparar proporción global por género</div>
+              </label>
+              <label class="mode-card {% if test_mode == 'two_mean' %}selected{% endif %}" id="card-two_mean">
+                <input type="radio" name="_mode" value="two_mean" />
+                <div class="mode-icon">🔬</div>
+                <div class="mode-title">2 Medias (edad)</div>
+                <div class="mode-sub">Comparar edades entre enfermedades</div>
+              </label>
+            </div>
+
+            <!-- ─── SECTION: one_prop ─── -->
+            <div class="form-section {% if not test_mode or test_mode == 'one_prop' %}visible{% endif %}" id="sec-one_prop">
+              <p class="section-divider">Parámetros · Proporción 1 población</p>
+
+              <label class="field">
+                <span>Enfermedad</span>
+                <select name="disease">
+                  {% for d in diseases %}
+                  <option value="{{ d }}" {% if result and result.get('label','') and d in result.get('label','') %}selected{% endif %}>{{ d }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Proporción esperada H₀ (%)</span>
+                <input type="number" name="p0" min="1" max="99" step="0.1" placeholder="Ej: 50" value="{{ request.form.get('p0','50') if test_mode == 'one_prop' else '50' }}" required />
+              </label>
+
+              <label class="field">
+                <span>Síntoma clave (opcional)</span>
+                <input type="text" name="keyword" placeholder="Ej: fiebre" value="{{ request.form.get('keyword','') if test_mode == 'one_prop' else '' }}" />
+              </label>
+            </div>
+
+            <!-- ─── SECTION: one_mean ─── -->
+            <div class="form-section {% if test_mode == 'one_mean' %}visible{% endif %}" id="sec-one_mean">
+              <p class="section-divider">Parámetros · Media 1 población</p>
+
+              <label class="field">
+                <span>Edad promedio esperada H₀ (años)</span>
+                <input type="number" name="mu0" min="1" max="120" step="0.5" placeholder="Ej: 40" value="{{ request.form.get('mu0','40') if test_mode == 'one_mean' else '40' }}" />
+              </label>
+            </div>
+
+            <!-- ─── SECTION: two_prop ─── -->
+            <div class="form-section {% if test_mode == 'two_prop' %}visible{% endif %}" id="sec-two_prop">
+              <p class="section-divider">Parámetros · Proporciones 2 poblaciones</p>
+
+              <label class="field">
+                <span>Enfermedad 1 (población 1)</span>
+                <select name="disease1">
+                  {% for d in diseases %}
+                  <option value="{{ d }}" {% if test_mode == 'two_prop' and request.form.get('disease1') == d %}selected{% endif %}>{{ d }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Enfermedad 2 (población 2)</span>
+                <select name="disease2">
+                  {% for d in diseases %}
+                  <option value="{{ d }}" {% if test_mode == 'two_prop' and request.form.get('disease2') == d %}selected{% endif %}>{{ d }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Síntoma a comparar</span>
+                <input type="text" name="keyword" placeholder="Ej: fiebre, tos, dolor de cabeza" value="{{ request.form.get('keyword','') if test_mode == 'two_prop' else '' }}" />
+                <small style="color:#64748b; display:block; margin-top:4px; font-size:0.82rem;">Este campo es necesario para comparar proporciones entre enfermedades.</small>
+              </label>
+            </div>
+
+            <!-- ─── SECTION: genero_global ─── -->
+            <div class="form-section {% if test_mode == 'genero_global' %}visible{% endif %}" id="sec-genero_global">
+              <p class="section-divider">Parámetros · Género global</p>
+              <p style="color:#475569; line-height:1.7; margin-top:0;">
+                Compara la proporción de pacientes masculinos y femeninos registrados en la base de datos.
+                Esta prueba utiliza una comparación bilateral.
+              </p>
+            </div>
+
+            <!-- ─── SECTION: two_mean ─── -->
+            <div class="form-section {% if test_mode == 'two_mean' %}visible{% endif %}" id="sec-two_mean">
+              <p class="section-divider">Parámetros · Medias 2 poblaciones</p>
+
+              <label class="field">
+                <span>Enfermedad 1</span>
+                <select name="disease1_mean" required>
+                  <option value="" disabled {% if test_mode == 'two_mean' and not request.form.get('disease1_mean') %}selected{% endif %}>Selecciona enfermedad 1</option>
+                  {% for d in diseases %}
+                  <option value="{{ d }}" {% if test_mode == 'two_mean' and request.form.get('disease1_mean') == d %}selected{% endif %}>{{ d }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Enfermedad 2</span>
+                <select name="disease2_mean" required>
+                  <option value="" disabled {% if test_mode == 'two_mean' and not request.form.get('disease2_mean') %}selected{% endif %}>Selecciona enfermedad 2</option>
+                  {% for d in diseases %}
+                  <option value="{{ d }}" {% if test_mode == 'two_mean' and request.form.get('disease2_mean') == d %}selected{% endif %}>{{ d }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+            </div>
+
+            <!-- ─── Common params (always visible) ─── -->
+            <p class="section-divider" style="margin-top:8px;">Parámetros comunes</p>
+
+            <label class="field">
+              <span>Tipo de hipótesis alternativa H₁</span>
+              <select name="tail">
+                <option value="right"  {% if request.form.get('tail') == 'right'  %}selected{% endif %}>Unilateral derecha  ( > )</option>
+                <option value="left"   {% if request.form.get('tail') == 'left'   %}selected{% endif %}>Unilateral izquierda ( &lt; )</option>
+                <option value="two"    {% if request.form.get('tail') == 'two'    %}selected{% endif %}>Bilateral            ( ≠ )</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Nivel de significancia (α)</span>
+              <select name="alpha">
+                <option value="0.05" {% if request.form.get('alpha') != '0.01' and request.form.get('alpha') != '0.10' %}selected{% endif %}>0.05  —  95% confianza</option>
+                <option value="0.01" {% if request.form.get('alpha') == '0.01' %}selected{% endif %}>0.01  —  99% confianza</option>
+                <option value="0.10" {% if request.form.get('alpha') == '0.10' %}selected{% endif %}>0.10  —  90% confianza</option>
+              </select>
+            </label>
+
+            <button class="btn btn--primary" type="submit" style="margin-top:6px;">
+              Calcular prueba →
+            </button>
+          </form>
+        </section>
+
+        <!-- ── RIGHT: Results ── -->
+        <section class="panel table-panel result-panel">
+
+          {% if not result %}
+            <div class="result-empty">
+              <div class="result-empty-icon">🧪</div>
+              <p style="font-size:1rem; font-weight:600; color:#475569;">Configura y ejecuta una prueba</p>
+              <p style="font-size:0.85rem;">Los resultados aparecerán aquí con H₀, H₁, Z calculado, decisión y conclusión automática.</p>
+            </div>
+
+          {% elif result.error %}
+            <div class="error-box">⚠️ {{ result.error }}</div>
+
+          {% else %}
+
+            <!-- Test type header -->
+            <div class="table-toolbar">
+              <h2>{{ result.test_type }}</h2>
+              <span class="muted" style="font-size:0.78rem;">α = {{ result.alpha }}</span>
+            </div>
+
+            <!-- H0 / H1 (rendered via KaTeX) -->
+            <div class="hyp-box">
+              <div class="hyp-item" style="grid-column:1/-1">
+                <span class="hyp-label">Hipótesis</span>
+                <div class="hyp-value">{% if result.h_math %}{{ result.h_math | safe }}{% else %}{{ result.h0 }} / {{ result.h1 }}{% endif %}</div>
+              </div>
+            </div>
+
+            <!-- Formula -->
+            <div>
+              <p style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#94a3b8; margin-bottom:6px;">Fórmula utilizada</p>
+              <div class="formula-block">{{ result.formula | safe }}</div>
+            </div>
+
+            <!-- Stats: ONE proportion -->
+            {% if test_mode == 'one_prop' %}
+            <div class="stats-row">
+              <div class="stat-card">
+                <span class="stat-label">n total</span>
+                <span class="stat-value">{{ result.n }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Casos (x)</span>
+                <span class="stat-value blue">{{ result.x }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">p̂ observado</span>
+                <span class="stat-value blue">{{ (result.p_hat * 100) | round(1) }}%</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">p₀ esperado</span>
+                <span class="stat-value">{{ (result.p0 * 100) | round(1) }}%</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Error estándar</span>
+                <span class="stat-value">{{ result.se }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Z calculado</span>
+                <span class="stat-value {% if result.reject %}red{% else %}green{% endif %}">{{ result.z_calc }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Z crítico</span>
+                <span class="stat-value">{{ result.z_crit }}</span>
+              </div>
+            </div>
+            {% endif %}
+
+            <!-- Stats: ONE mean -->
+            {% if test_mode == 'one_mean' %}
+            <div class="stats-row">
+              <div class="stat-card">
+                <span class="stat-label">n total</span>
+                <span class="stat-value">{{ result.n }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">x̄ promedio</span>
+                <span class="stat-value blue">{{ result.mean }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">μ₀ esperado</span>
+                <span class="stat-value">{{ result.mu0 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Desv. estándar</span>
+                <span class="stat-value">{{ result.s }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Error estándar</span>
+                <span class="stat-value">{{ result.se }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Z calculado</span>
+                <span class="stat-value {% if result.reject %}red{% else %}green{% endif %}">{{ result.z_calc }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Z crítico</span>
+                <span class="stat-value">{{ result.z_crit }}</span>
+              </div>
+            </div>
+            {% endif %}
+
+            <!-- Stats: TWO proportions -->
+            {% if test_mode == 'two_prop' %}
+            <div class="stats-row">
+              <div class="stat-card">
+                <span class="stat-label">n₁ ({{ result.disease1[:8] }})</span>
+                <span class="stat-value">{{ result.n1 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">n₂ ({{ result.disease2[:8] }})</span>
+                <span class="stat-value">{{ result.n2 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">p̂₁</span>
+                <span class="stat-value blue">{{ (result.p1 * 100) | round(1) }}%</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">p̂₂</span>
+                <span class="stat-value" style="color:#0d9488;">{{ (result.p2 * 100) | round(1) }}%</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">p̂ combinado</span>
+                <span class="stat-value">{{ (result.p_pool * 100) | round(1) }}%</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Z calculado</span>
+                <span class="stat-value {% if result.reject %}red{% else %}green{% endif %}">{{ result.z_calc }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Z crítico</span>
+                <span class="stat-value">{{ result.z_crit }}</span>
+              </div>
+            </div>
+            <!-- Visual comparison bars -->
+            <div>
+              <p style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#94a3b8; margin-bottom:10px;">Comparación visual</p>
+              <div class="compare-bars">
+                <div class="bar-row">
+                  <span class="bar-label">{{ result.disease1 }}</span>
+                  <div class="bar-track"><div class="bar-fill blue" style="width:{{ (result.p1 * 100) | round(1) }}%"></div></div>
+                  <span class="bar-pct">{{ (result.p1 * 100) | round(1) }}%</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-label">{{ result.disease2 }}</span>
+                  <div class="bar-track"><div class="bar-fill teal" style="width:{{ (result.p2 * 100) | round(1) }}%"></div></div>
+                  <span class="bar-pct">{{ (result.p2 * 100) | round(1) }}%</span>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+
+            {% if test_mode == 'genero_global' %}
+            <div class="stats-row">
+              <div class="stat-card">
+                <span class="stat-label">Total masculino</span>
+                <span class="stat-value">{{ result.n1 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Total femenino</span>
+                <span class="stat-value" style="color:#0d9488;">{{ result.n2 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Proporción H₀</span>
+                <span class="stat-value">{{ (result.p0 * 100) | round(1) }}%</span>
+              </div>
+            </div>
+            <div class="stats-row" style="margin-top:12px;">
+              <div class="stat-card">
+                <span class="stat-label">p̂₁ (Masculino)</span>
+                <span class="stat-value blue">{{ (result.p1 * 100) | round(1) }}%</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">p̂₂ (Femenino)</span>
+                <span class="stat-value" style="color:#0d9488;">{{ (result.p2 * 100) | round(1) }}%</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Z calculado</span>
+                <span class="stat-value {% if result.reject %}red{% else %}green{% endif %}">{{ result.z_calc }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Z crítico</span>
+                <span class="stat-value">±{{ result.z_crit }}</span>
+              </div>
+            </div>
+            <div style="margin-top:10px;">
+              <p style="font-size:0.82rem; color:#475569; margin-bottom:6px;">Nota</p>
+              <div class="formula-block" style="background:#eef2ff; color:#0f172a;">Prueba bilateral con α = {{ result.alpha }}</div>
+            </div>
+            {% endif %}
+
+            <!-- Stats: TWO means -->
+            {% if test_mode == 'two_mean' %}
+            <div class="stats-row">
+              <div class="stat-card">
+                <span class="stat-label">n₁</span>
+                <span class="stat-value">{{ result.n1 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">n₂</span>
+                <span class="stat-value">{{ result.n2 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">x̄₁ ({{ result.disease1[:8] }})</span>
+                <span class="stat-value blue">{{ result.mean1 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">x̄₂ ({{ result.disease2[:8] }})</span>
+                <span class="stat-value" style="color:#0d9488;">{{ result.mean2 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">s₁</span>
+                <span class="stat-value">{{ result.s1 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">s₂</span>
+                <span class="stat-value">{{ result.s2 }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Z calculado</span>
+                <span class="stat-value {% if result.reject %}red{% else %}green{% endif %}">{{ result.z_calc }}</span>
+              </div>
+              <div class="stat-card">
+                <span class="stat-label">Z crítico</span>
+                <span class="stat-value">{{ result.z_crit }}</span>
+              </div>
+            </div>
+            <!-- Visual age comparison bars -->
+            <div>
+              <p style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#94a3b8; margin-bottom:10px;">Comparación de edades promedio</p>
+              {% set max_age = [result.mean1, result.mean2] | max %}
+              <div class="compare-bars">
+                <div class="bar-row">
+                  <span class="bar-label">{{ result.disease1 }}</span>
+                  <div class="bar-track"><div class="bar-fill blue" style="width:{{ ((result.mean1 / max_age) * 100) | round(1) }}%"></div></div>
+                  <span class="bar-pct">{{ result.mean1 }} a</span>
+                </div>
+                <div class="bar-row">
+                  <span class="bar-label">{{ result.disease2 }}</span>
+                  <div class="bar-track"><div class="bar-fill teal" style="width:{{ ((result.mean2 / max_age) * 100) | round(1) }}%"></div></div>
+                  <span class="bar-pct">{{ result.mean2 }} a</span>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+
+            <!-- Z Distribution Chart -->
+            <div>
+              <p style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:#94a3b8; margin-bottom:10px;">Distribución Z — región de rechazo</p>
+              <canvas id="z-chart" height="180" style="width:100%; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0;"></canvas>
+              <div style="display:flex; gap:18px; margin-top:8px; flex-wrap:wrap;">
+                <span style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:#475569;">
+                  <span style="display:inline-block; width:14px; height:10px; background:rgba(239,68,68,0.25); border-radius:3px;"></span>Región de rechazo
+                </span>
+                <span style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:#475569;">
+                  <span style="display:inline-block; width:3px; height:14px; background:#3b82f6; border-radius:2px;"></span>Z calculado ({{ result.z_calc }})
+                </span>
+                <span style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:#475569;">
+                  <span style="display:inline-block; width:3px; height:14px; background:#94a3b8; border-radius:2px; border: 1px dashed #94a3b8;"></span>Z crítico (±{{ result.z_crit }})
+                </span>
+              </div>
+            </div>
+
+            <!-- Decision banner -->
+            <div class="decision-banner {% if result.reject %}reject{% else %}no-reject{% endif %}">
+              <div class="decision-icon">{% if result.reject %}❌{% else %}✅{% endif %}</div>
+              <div>
+                <p class="decision-title">
+                  {% if result.reject %}Se rechaza H₀{% else %}No se rechaza H₀{% endif %}
+                </p>
+                <p class="decision-rule">{{ result.rule }}</p>
+                <p class="decision-conclusion">{{ result.conclusion }}</p>
+              </div>
+            </div>
+
+            <!-- Sample data (collapsible) -->
+            {% if result.sample_rows %}
+            <div class="sample-section">
+              <details>
+                <summary>Ver datos de muestra ({{ result.sample_rows | length }} registros)</summary>
+                <div class="mini-table-wrap">
+                  <table class="mini-table">
+                    <thead>
+                      <tr>
+                        <th>Nombre</th>
+                        {% if test_mode in ['one_mean','two_mean'] %}
+                          <th>Edad</th><th>Ciudad</th><th>Enfermedad</th>
+                        {% else %}
+                          <th>Edad</th><th>Ciudad</th><th>Enfermedad</th><th>Síntomas</th>
+                        {% endif %}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for row in result.sample_rows %}
+                      <tr>
+                        {% for cell in row %}
+                        <td>{{ cell }}</td>
+                        {% endfor %}
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+            {% endif %}
+
+          {% endif %}
+        </section>
+      </div><!-- /hyp-grid -->
+
+    </main>
+
+    <!-- KaTeX for rendering math (auto-render) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function() {
+        if (typeof renderMathInElement === 'function') {
+          renderMathInElement(document.body, {
+            delimiters: [
+              {left: "$$", right: "$$", display: true},
+              {left: "\\(", right: "\\)", display: false}
+            ],
+            throwOnError: false
+          });
+        }
+      });
+    </script>
+
+    <script>
+      const modeInput = document.getElementById('test_mode_input');
+      const cards = document.querySelectorAll('.mode-card');
+      const sections = document.querySelectorAll('.form-section');
+      const hypForm = document.getElementById('hyp-form');
+      const tailSelect = document.querySelector('select[name="tail"]');
+      const alphaSelect = document.querySelector('select[name="alpha"]');
+
+      function activate(mode) {
+        modeInput.value = mode;
+        cards.forEach(c => {
+          c.classList.toggle('selected', c.id === 'card-' + mode);
+        });
+        sections.forEach(s => {
+          s.classList.toggle('visible', s.id === 'sec-' + mode);
+        });
+        if (mode === 'genero_global') {
+          hypForm.action = '/hipotesis/genero-global';
+          if (tailSelect) tailSelect.value = 'two';
+        } else {
+          hypForm.action = '/hipotesis/calcular';
+        }
+      }
+
+      cards.forEach(card => {
+        card.addEventListener('click', () => activate(card.id.replace('card-', '')));
+      });
+
+      // Restore mode on page load after POST
+      const currentMode = "{{ test_mode or 'one_prop' }}";
+      activate(currentMode);
+
+      // ── Z Distribution Chart ─────────────────────────────────────────────
+      (function () {
+        const canvas = document.getElementById('z-chart');
+        if (!canvas) return;
+
+        const zCalc = {{ result.z_calc if result and not result.error else 0 }};
+        const zCrit = {{ result.z_crit if result and not result.error else 1.96 }};
+        const tail  = "{{ result.tail if result and not result.error else 'two' }}";
+        const reject = {{ 'true' if result and not result.error and result.reject else 'false' }};
+
+        const dpr = window.devicePixelRatio || 1;
+        const W   = canvas.offsetWidth  || 600;
+        const H   = 180;
+        canvas.width  = W * dpr;
+        canvas.height = H * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        // Normal PDF
+        const pdf = z => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
+
+        // Z range to draw: -4 … +4
+        const Z_MIN = -4, Z_MAX = 4;
+        const PAD_L = 44, PAD_R = 20, PAD_T = 18, PAD_B = 36;
+        const plotW = W - PAD_L - PAD_R;
+        const plotH = H - PAD_T - PAD_B;
+
+        // Map z value → canvas x
+        const zToX = z => PAD_L + ((z - Z_MIN) / (Z_MAX - Z_MIN)) * plotW;
+        // Map pdf value → canvas y  (peak at z=0 → PAD_T)
+        const peakPdf = pdf(0);
+        const pdfToY  = v => PAD_T + plotH - (v / peakPdf) * plotH;
+
+        // ── Draw filled region ──
+        function fillRegion(from, to, color) {
+          ctx.beginPath();
+          ctx.moveTo(zToX(from), pdfToY(0));
+          const steps = 120;
+          for (let i = 0; i <= steps; i++) {
+            const z = from + (to - from) * (i / steps);
+            ctx.lineTo(zToX(z), pdfToY(pdf(z)));
+          }
+          ctx.lineTo(zToX(to), pdfToY(0));
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.fill();
+        }
+
+        // ── Background ──
+        ctx.clearRect(0, 0, W, H);
+
+        // Rejection region(s) — light red fill
+        const rejectColor = 'rgba(239,68,68,0.18)';
+        if (tail === 'right') {
+          fillRegion(zCrit, Z_MAX, rejectColor);
+        } else if (tail === 'left') {
+          fillRegion(Z_MIN, -zCrit, rejectColor);
+        } else {
+          fillRegion(Z_MIN, -zCrit, rejectColor);
+          fillRegion(zCrit, Z_MAX, rejectColor);
+        }
+
+        // Non-rejection region — light blue fill
+        const safeFrom = (tail === 'left')  ? -zCrit : (tail === 'right') ? Z_MIN   : -zCrit;
+        const safeTo   = (tail === 'right') ? zCrit  : (tail === 'left')  ? Z_MAX   : zCrit;
+        fillRegion(safeFrom, safeTo, 'rgba(59,130,246,0.07)');
+
+        // ── Main curve ──
+        ctx.beginPath();
+        const steps = 300;
+        for (let i = 0; i <= steps; i++) {
+          const z = Z_MIN + (Z_MAX - Z_MIN) * (i / steps);
+          const x = zToX(z);
+          const y = pdfToY(pdf(z));
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // ── Baseline ──
+        ctx.beginPath();
+        ctx.moveTo(PAD_L, PAD_T + plotH);
+        ctx.lineTo(PAD_L + plotW, PAD_T + plotH);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // ── Z critical dashed lines ──
+        function drawDashedVLine(z, color) {
+          const x = zToX(z);
+          if (x < PAD_L || x > PAD_L + plotW) return;
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(x, PAD_T);
+          ctx.lineTo(x, PAD_T + plotH);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.restore();
+          // label
+          ctx.fillStyle = '#64748b';
+          ctx.font = '10px Poppins, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(z.toFixed(2), x, PAD_T + plotH + 14);
+        }
+
+        if (tail === 'two') {
+          drawDashedVLine(-zCrit, '#94a3b8');
+          drawDashedVLine(zCrit,  '#94a3b8');
+        } else if (tail === 'right') {
+          drawDashedVLine(zCrit, '#94a3b8');
+        } else {
+          drawDashedVLine(-zCrit, '#94a3b8');
+        }
+
+        // ── Z calculated solid line ──
+        const zClampedX = Math.max(PAD_L, Math.min(PAD_L + plotW, zToX(zCalc)));
+        ctx.beginPath();
+        ctx.moveTo(zClampedX, PAD_T);
+        ctx.lineTo(zClampedX, PAD_T + plotH);
+        ctx.strokeStyle = reject ? '#ef4444' : '#22c55e';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Z calc label box
+        const labelX = Math.max(PAD_L + 22, Math.min(PAD_L + plotW - 22, zClampedX));
+        ctx.fillStyle = reject ? '#ef4444' : '#22c55e';
+        ctx.beginPath();
+        ctx.roundRect(labelX - 22, PAD_T - 16, 44, 16, 4);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 10px Poppins, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Z=' + zCalc.toFixed(2), labelX, PAD_T - 4);
+
+        // ── Y axis ticks ──
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px Poppins, sans-serif';
+        ctx.textAlign = 'right';
+        [0, -1, 1, -2, 2, -3, 3].forEach(z => {
+          const x = zToX(z);
+          if (x < PAD_L || x > PAD_L + plotW) return;
+          ctx.fillStyle = '#94a3b8';
+          ctx.textAlign = 'center';
+          if (z !== 0) ctx.fillText(z, x, PAD_T + plotH + 14);
+        });
+
+        // "0" label
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'center';
+        ctx.fillText('0', zToX(0), PAD_T + plotH + 14);
+
+        // ── Axis label ──
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px Poppins, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Valor Z', PAD_L + plotW / 2, H - 2);
+      })();
+    </script>
+  </body>
+</html>

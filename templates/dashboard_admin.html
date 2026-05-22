@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediStats AI | Panel de administrador</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/app.css') }}"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      .condition-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .badge-gripe {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .badge-covid {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .badge-dengue {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .badge-hipertension {
+        background: #fce7f3;
+        color: #9d174d;
+      }
+      .badge-diabetes {
+        background: #ede9fe;
+        color: #5b21b6;
+      }
+      .badge-asma {
+        background: #e0f2fe;
+        color: #075985;
+      }
+      .badge-migrana {
+        background: #fff7ed;
+        color: #9a3412;
+      }
+      .badge-gastritis {
+        background: #f0fdf4;
+        color: #14532d;
+      }
+      .badge-bronquitis {
+        background: #fdf4ff;
+        color: #6b21a8;
+      }
+      .badge-neumonia {
+        background: #fff1f2;
+        color: #881337;
+      }
+      .badge-default {
+        background: #f1f5f9;
+        color: #475569;
+      }
+    </style>
+  </head>
+  <body class="page page--dashboard">
+    <div class="page-bg"></div>
+    <main class="dashboard-shell dashboard-shell--wide">
+      <header class="page-header page-header--compact panel panel--glass">
+        <div>
+          <span class="eyebrow">Vista de análisis</span>
+          <h1>Panel de administrador</h1>
+          <p class="section-copy">
+            Revisa los registros de pacientes guardados en una tabla más limpia y densa.
+          </p>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <a class="btn btn--secondary" href="/hipotesis"
+            >🧪 Pruebas de hipótesis</a
+          >
+          <a class="btn btn--ghost" href="/">Cerrar sesión</a>
+        </div>
+      </header>
+
+      <section class="panel table-panel">
+        <div class="table-toolbar">
+          <h2>Registros de pacientes</h2>
+          <span class="muted">{{ datos|length }} filas</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Edad</th>
+                <th>Ciudad</th>
+                <th>Enfermedad</th>
+                <th>Síntomas</th>
+                <th>Fecha</th>
+                <th>Género</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for dato in datos %}
+              <tr>
+                <td>{{ dato[0] }}</td>
+                <td>{{ dato[1] }}</td>
+                <td>{{ dato[2] }}</td>
+                <td>{{ dato[3] }}</td>
+                <td>
+                  {% set cond = dato[4] | lower %} {% if 'gripe' in cond %}
+                  <span class="condition-badge badge-gripe">{{ dato[4] }}</span>
+                  {% elif 'covid' in cond %}
+                  <span class="condition-badge badge-covid">{{ dato[4] }}</span>
+                  {% elif 'dengue' in cond %}
+                  <span class="condition-badge badge-dengue"
+                    >{{ dato[4] }}</span
+                  >
+                  {% elif 'hipertens' in cond %}
+                  <span class="condition-badge badge-hipertension"
+                    >{{ dato[4] }}</span
+                  >
+                  {% elif 'diabet' in cond %}
+                  <span class="condition-badge badge-diabetes"
+                    >{{ dato[4] }}</span
+                  >
+                  {% elif 'asma' in cond %}
+                  <span class="condition-badge badge-asma">{{ dato[4] }}</span>
+                  {% elif 'migra' in cond %}
+                  <span class="condition-badge badge-migrana"
+                    >{{ dato[4] }}</span
+                  >
+                  {% elif 'gastrit' in cond %}
+                  <span class="condition-badge badge-gastritis"
+                    >{{ dato[4] }}</span
+                  >
+                  {% elif 'bronquit' in cond %}
+                  <span class="condition-badge badge-bronquitis"
+                    >{{ dato[4] }}</span
+                  >
+                  {% elif 'neumon' in cond %}
+                  <span class="condition-badge badge-neumonia"
+                    >{{ dato[4] }}</span
+                  >
+                  {% else %}
+                  <span class="condition-badge badge-default"
+                    >{{ dato[4] }}</span
+                  >
+                  {% endif %}
+                </td>
+                <td>{{ dato[5] }}</td>
+                <td>{{ dato[6] }}</td>
+                <td>
+                  {% if dato[7] == 'Masculino' %}
+                  <span style="color: #3b82f6; font-weight: 600;">♂ {{ dato[7] }}</span>
+                  {% elif dato[7] == 'Femenino' %}
+                  <span style="color: #ec4899; font-weight: 600;">♀ {{ dato[7] }}</span>
+                  {% else %}
+                  <span style="color: #6b7280;">{{ dato[7] }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

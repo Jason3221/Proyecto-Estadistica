@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediStats AI | Sugerencias</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/app.css') }}"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body class="page page--dashboard">
+    <div class="page-bg"></div>
+    <main class="dashboard-shell">
+      <header class="page-header page-header--compact panel panel--glass">
+        <div>
+          <span class="eyebrow">Respuesta de IA</span>
+          <h1>Sugerencias en Markdown</h1>
+          <p class="section-copy">
+            La respuesta a continuación se renderiza desde Markdown para mejor legibilidad.
+          </p>
+        </div>
+        <a class="btn btn--ghost" href="/dashboard_user">Volver</a>
+      </header>
+
+      <section class="panel ai-result-panel">
+        <div class="table-toolbar">
+          <h2>Enfermedad</h2>
+          {% if condition %}
+          <span class="muted">{{ condition }}</span>
+          {% endif %}
+        </div>
+
+        {% if error %}
+        <div class="alert alert--error">{{ error }}</div>
+        {% endif %} {% if result_html %}
+        <article class="markdown-content">{{ result_html|safe }}</article>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
